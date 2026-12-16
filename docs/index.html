@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%2312151b%27/%3E%3Crect x=%277%27 y=%2720%27 width=%2718%27 height=%275%27 fill=%27%23d1141f%27/%3E%3C/svg%3E">
 <title>Formel 1 von 1950 bis heute – Dashboard | David Trieu</title>
 <meta name="description" content="Fahrer, Konstrukteure, Strecken und Weltmeisterschaften der Formel 1 seit 1950. Interaktives Dashboard mit Python-Datenpipeline und DuckDB-Sternschema.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -72,6 +73,13 @@ nav.sec select{height:34px;font-size:14px}#fAera{max-width:230px}
 table.l td,table.l th{text-align:left}
 td a{text-decoration:none;font-weight:500}td a:hover{text-decoration:underline}
 .box.h280{height:300px}
+.cb{position:relative}.cb input{width:280px;max-width:100%;padding-right:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Ccircle cx='6' cy='6' r='4.5' fill='none' stroke='%235d636e' stroke-width='1.5'/%3E%3Cpath d='M9.5 9.5L13 13' stroke='%235d636e' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center}
+.cb ul{position:absolute;z-index:20;left:0;top:calc(100% + 4px);width:max(100%,300px);max-height:320px;overflow:auto;margin:0;padding:4px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(18,21,27,.12)}
+.cb li{display:flex;justify-content:space-between;gap:12px;padding:7px 10px;border-radius:5px;cursor:pointer;color:var(--ink);font-size:14.5px}
+.cb li small{color:var(--mute);font-size:13px;white-space:nowrap}
+.cb li.on,.cb li:hover{background:var(--soft)}
+.cb li.leer{cursor:default;color:var(--mute)}.cb li.leer:hover{background:none}
+.hinweis{color:var(--red);font-size:14px;margin:-8px 0 16px}
 </style>
 </head>
 <body>
@@ -90,7 +98,7 @@ td a{text-decoration:none;font-weight:500}td a:hover{text-decoration:underline}
 
 <section class="blk" id="fahrer">
 <div class="hd"><h2>Fahrer</h2><p>Karrierewerte im gewählten Zeitraum. Ø Startplatz und Ø Ergebnis zählen nur gewertete Rennen, die Boxengassenzeit gibt es ab 1994 (Stopps unter 60 Sekunden).</p></div>
-<div class="ctl"><input id="fSuche" list="lFahrer" placeholder="Fahrer suchen" aria-label="Fahrer suchen" style="min-width:260px"><datalist id="lFahrer"></datalist></div>
+<div class="ctl"><div class="cb"><input id="fSuche" placeholder="Fahrer suchen" aria-label="Fahrer suchen" autocomplete="off"></div></div>
 <div class="cells" id="kFahrer"></div>
 <p class="sub2" id="fTeams"></p>
 <div class="box"><canvas id="cFahrer"></canvas></div>
@@ -127,7 +135,7 @@ td a{text-decoration:none;font-weight:500}td a:hover{text-decoration:underline}
 
 <section class="blk" id="vergleich">
 <div class="hd"><h2>Fahrervergleich</h2><p>Zwei Fahrer im gewählten Zeitraum. Waren sie Teamkollegen, zeigt das Teamduell, wer im Qualifying und im Rennen vorne lag.</p></div>
-<div class="ctl"><input id="vA" list="lFahrer" style="min-width:200px"> gegen <input id="vB" list="lFahrer" style="min-width:200px"></div>
+<div class="ctl"><div class="cb"><input id="vA" aria-label="Erster Fahrer" placeholder="Fahrer suchen" autocomplete="off"></div> gegen <div class="cb"><input id="vB" aria-label="Zweiter Fahrer" placeholder="Fahrer suchen" autocomplete="off"></div></div>
 <div class="grid2">
 <div><table id="tVgl"></table><div id="duell"></div></div>
 <div><div class="box" style="height:300px"><canvas id="cVgl"></canvas></div></div>
@@ -189,23 +197,44 @@ document.fonts.ready.then(()=>fetch("data.json")).then(r=>r.json()).then(D=>{
  $("fVon").innerHTML=$("fBis").innerHTML=jahre.map(j=>`<option>${j}</option>`).join("");$("fVon").value=von;$("fBis").value=bis;
  $("fAera").onchange=()=>{const a=D.aeren[$("fAera").value];[von,bis]=a?[a[1],a[2]]:[jahre[0],jahre.at(-1)];$("fVon").value=von;$("fBis").value=bis;alle()};
  $("fVon").onchange=$("fBis").onchange=()=>{von=+$("fVon").value;bis=+$("fBis").value;if(von>bis)[von,bis]=[bis,von];$("fAera").value="";alle()};
- $("lFahrer").innerHTML=FA.map(f=>`<option value="${f[1]}">`).join("");
+
+ // Suchbare Fahrerauswahl: zeigt nur Fahrer, die im Zeitraum gefahren sind
+ const norm=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ const fahrerImZ=()=>{const m={};fsZ().forEach(r=>{const o=m[r[0]]??={i:r[0],st:0,p:0};o.st+=r[3];o.p+=r[8]});return Object.values(m).sort((a,b)=>b.p-a.p||b.st-a.st)};
+ const combo=(inp,wert,setze)=>{const ul=document.createElement("ul");ul.hidden=true;ul.setAttribute("role","listbox");inp.after(ul);
+  inp.setAttribute("role","combobox");inp.setAttribute("aria-expanded","false");inp.setAttribute("aria-autocomplete","list");
+  let treffer=[],aktiv=0;
+  const zeige=q=>{const n=norm(q.trim());treffer=fahrerImZ().filter(o=>!n||norm(FA[o.i][1]).includes(n)).slice(0,60);aktiv=0;
+   ul.innerHTML=treffer.length?treffer.map((o,k)=>`<li role="option" data-k="${k}" class="${k?"":"on"}">${FA[o.i][1]}<small>${o.st} Rennen</small></li>`).join(""):`<li class="leer">Kein Fahrer im gewählten Zeitraum gefunden</li>`;
+   ul.hidden=false;inp.setAttribute("aria-expanded","true")};
+  const zu=()=>{ul.hidden=true;inp.setAttribute("aria-expanded","false");inp.value=FA[wert()][1]};
+  const waehle=k=>{const o=treffer[k];if(!o)return;setze(o.i);zu();inp.blur()};
+  inp.addEventListener("focus",()=>{inp.select();zeige("")});
+  inp.addEventListener("input",()=>zeige(inp.value));
+  inp.addEventListener("keydown",e=>{if(ul.hidden&&e.key=="ArrowDown"){zeige("");return}
+   if(e.key=="ArrowDown"||e.key=="ArrowUp"){e.preventDefault();aktiv=(aktiv+(e.key=="ArrowDown"?1:-1)+treffer.length)%Math.max(1,treffer.length);
+    ul.querySelectorAll("li").forEach((li,k)=>li.classList.toggle("on",k==aktiv));ul.children[aktiv]?.scrollIntoView({block:"nearest"})}
+   else if(e.key=="Enter"){e.preventDefault();waehle(aktiv)}else if(e.key=="Escape"){zu();inp.blur()}});
+  ul.addEventListener("mousedown",e=>{e.preventDefault();const li=e.target.closest("li[data-k]");if(li)waehle(+li.dataset.k)});
+  inp.addEventListener("blur",()=>setTimeout(zu,0));
+  return{sync:()=>{if(document.activeElement!==inp)inp.value=FA[wert()][1]}}};
 
  // Fahrer
  const cF=chart("cFahrer","bar",{plugins:{legend:{display:false},tooltip:{callbacks:{afterLabel:c=>c.raw.info}}},parsing:{xAxisKey:"x",yAxisKey:"y"},scales:{y:{title:{display:true,text:"Punkte"}}}});
  let fahrer=fId["lewis-hamilton"];
- const zeigeFahrer=()=>{const rows=fsZ().filter(r=>r[0]==fahrer),a=agg(rows);$("fSuche").value=FA[fahrer][1];
+ const cbF=combo($("fSuche"),()=>fahrer,i=>{fahrer=i;zeigeFahrer()});
+ const zeigeFahrer=()=>{const imZ=fahrerImZ();if(imZ.length&&!imZ.some(o=>o.i==fahrer))fahrer=imZ[0].i;const rows=fsZ().filter(r=>r[0]==fahrer),a=agg(rows);cbF.sync();
   kpis("kFahrer",[[titelF(fahrer),"WM-Titel"],[a.starts,"Rennen"],[a.siege,"Siege"],[a.podien,"Podien"],[a.poles,"Pole-Positions"],[n(a.starts?a.punkte/a.starts:null,2),"Punkte pro Rennen"],[n(a.grid,1),"Ø Startplatz"],[n(a.ziel,1),"Ø Ergebnis"],[a.sr,"schnellste Runden"],[n(a.gew,2),"Ø gewonnene Plätze"],[a.aus,"Ausfälle"],[a.pit?n(a.pit/1000,1)+" s":"–","Ø Boxengasse"]]);
   const teams=[...new Set(rows.map(r=>TE[r[2]][1]))];$("fTeams").textContent=rows.length?`${FA[fahrer][2]||""}, gefahren für ${teams.join(", ")}. Rote Balken markieren Weltmeister-Saisons.`:"Im gewählten Zeitraum keine Rennen.";
   const proJ={};rows.forEach(r=>{const o=proJ[r[1]]??={y:0,t:[]};o.y+=r[8];o.t.push(TE[r[2]][1])});
   cF.data.datasets=[{data:Object.entries(proJ).map(([j,o])=>{const w=D.wmF.find(w=>w[0]==j&&w[1]==fahrer);return{x:j,y:o.y,wm:w?w[2]:null,info:`${[...new Set(o.t)].join(", ")}${w?" · WM-Platz "+w[2]:""}`}}),backgroundColor:c=>c.raw&&c.raw.wm==1?C[1]:C[0]}];cF.update()};
- $("fSuche").onchange=()=>{const i=fIdx[$("fSuche").value];if(i!=null){fahrer=i;zeigeFahrer()}};
 
  // Konstrukteure
  const tIdx=Object.fromEntries(TE.map((t,i)=>[t[0],i]));let team=tIdx["ferrari"];
- $("tSel").innerHTML=TE.map((t,i)=>`<option value="${i}">${t[1]}</option>`).join("");
  const cT=chart("cTeam","bar",{scales:{x:{stacked:false}}});
- const zeigeTeams=()=>{$("tSel").value=team;const all=fsZ(),rows=all.filter(r=>r[2]==team),a=agg(rows);
+ const zeigeTeams=()=>{const tz={};fsZ().forEach(r=>tz[r[2]]=(tz[r[2]]||0)+r[4]);const tl=Object.keys(tz).map(Number).sort((x,y)=>TE[x][1].localeCompare(TE[y][1],"de"));
+  if(tl.length&&!(team in tz))team=+Object.entries(tz).sort((x,y)=>y[1]-x[1])[0][0];
+  $("tSel").innerHTML=tl.map(i=>`<option value="${i}">${TE[i][1]}</option>`).join("");$("tSel").value=team;const all=fsZ(),rows=all.filter(r=>r[2]==team),a=agg(rows);
   kpis("kTeam",[[titelT(team),"Konstrukteurs-Titel"],[new Set(rows.map(r=>r[1])).size,"Saisons"],[a.siege,"Siege"],[a.podien,"Podien"],[a.poles,"Pole-Positions"],[n(a.punkte),"Punkte"],[new Set(rows.map(r=>r[0])).size,"Fahrer"],[a.pit?n(a.pit/1000,1)+" s":"–","Ø Boxengasse"]]);
   const J=[...new Set(rows.map(r=>r[1]))],by=k=>J.map(j=>rows.filter(r=>r[1]==j).reduce((s,r)=>s+r[k],0));
   cT.data.labels=J;cT.data.datasets=[{label:"Siege",data:by(4),backgroundColor:C[0]},{label:"Podien",data:by(5),backgroundColor:GREY}];cT.update();
@@ -217,10 +246,11 @@ document.fonts.ready.then(()=>fetch("data.json")).then(r=>r.json()).then(D=>{
 
  // Strecken
  const sMit=ST.map((s,i)=>[i,D.rennen.filter(r=>r[0]==i).length]).filter(x=>x[1]);
- $("sSel").innerHTML=sMit.map(([i,k])=>`<option value="${i}">${ST[i][1]} (${ST[i][3]}, ${k} Rennen)</option>`).join("");
  let strecke=ST.findIndex(s=>s[0]=="monza");
  const cS=chart("cStrecke","line",{scales:{y:{ticks:{callback:v=>zeit(v)}}},plugins:{tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${zeit(c.raw)}`,afterBody:it=>"Variante: "+(D.rennen.find(r=>r[0]==strecke&&r[1]==it[0].label)||[])[4]}}}});
- const zeigeStrecke=()=>{$("sSel").value=strecke;const s=ST[strecke],R=D.rennen.filter(r=>r[0]==strecke&&inZ(r[1]));
+ const zeigeStrecke=()=>{const sz={};D.rennen.forEach(r=>{if(inZ(r[1]))sz[r[0]]=(sz[r[0]]||0)+1});const sl=Object.keys(sz).map(Number).sort((x,y)=>ST[x][1].localeCompare(ST[y][1],"de"));
+  if(sl.length&&!(strecke in sz))strecke=+Object.entries(sz).sort((x,y)=>y[1]-x[1])[0][0];
+  $("sSel").innerHTML=sl.map(i=>`<option value="${i}">${ST[i][1]} (${ST[i][3]}, ${sz[i]} Rennen)</option>`).join("");$("sSel").value=strecke;const s=ST[strecke],R=D.rennen.filter(r=>r[0]==strecke&&inZ(r[1]));
   const sieg={};R.forEach(r=>sieg[r[5]]=(sieg[r[5]]||0)+1);const best=Object.entries(sieg).sort((a,b)=>b[1]-a[1])[0];
   const mitPole=R.filter(r=>r[7]!=null),pit=R.filter(r=>r[11]);
   const tFl=R.filter(r=>r[10]).sort((a,b)=>a[10]-b[10])[0];
@@ -237,16 +267,17 @@ document.fonts.ready.then(()=>fetch("data.json")).then(r=>r.json()).then(D=>{
   const ch=D.wmF.find(w=>w[0]==j&&w[2]==1),ct=D.wmT.find(w=>w[0]==j&&w[2]==1);
   $("wInfo").textContent=`${j}: Weltmeister ${ch?FA[ch[1]][1]+" ("+n(ch[3],1)+" Punkte)":"–"}${ct?", Konstrukteurs-Weltmeister "+TE[ct[1]][1]:""}.${!ser.length?" Für diese Wertung gibt es in dieser Saison keine Daten.":""}`})};
  $("wSaison").onchange=ladeWM;$("wF").onclick=()=>{wArt="fahrer";$("wF").className="on";$("wT").className="";ladeWM()};$("wT").onclick=()=>{wArt="teams";$("wT").className="on";$("wF").className="";ladeWM()};
- const zeigeWM=()=>{const J=wJ.filter(inZ);$("tWM").innerHTML="<tr><th>Saison</th><th>Fahrer-Weltmeister</th><th>Team</th><th>Punkte</th><th>Konstrukteurs-Weltmeister</th></tr>"+J.map(j=>{const w=D.wmF.find(w=>w[0]==j&&w[2]==1),t=D.wmT.find(w=>w[0]==j&&w[2]==1);
+ const zeigeWM=()=>{const J=wJ.filter(inZ),alt=$("wSaison").value;$("wSaison").innerHTML=J.map(j=>`<option>${j}</option>`).join("");if(J.includes(+alt))$("wSaison").value=alt;$("tWM").innerHTML="<tr><th>Saison</th><th>Fahrer-Weltmeister</th><th>Team</th><th>Punkte</th><th>Konstrukteurs-Weltmeister</th></tr>"+J.map(j=>{const w=D.wmF.find(w=>w[0]==j&&w[2]==1),t=D.wmT.find(w=>w[0]==j&&w[2]==1);
   const tm=w?D.fs.filter(r=>r[0]==w[1]&&r[1]==j).sort((a,b)=>b[8]-a[8])[0]:null;
   return`<tr><td><a href="#wm" data-j="${j}">${j}</a></td><td>${w?FA[w[1]][1]:"–"}</td><td>${tm?TE[tm[2]][1]:"–"}</td><td>${w?n(w[3],1):"–"}</td><td>${t?TE[t[1]][1]:"–"}</td></tr>`}).join("");
   $("tWM").querySelectorAll("a").forEach(el=>el.onclick=()=>{$("wSaison").value=el.dataset.j;ladeWM()});
-  if(!inZ(+$("wSaison").value)){$("wSaison").value=J[0]??wJ[0];ladeWM()}};
+  if(!J.includes(+alt))ladeWM()};
 
  // Fahrervergleich
  let vA=fId["max-verstappen"],vB=fId["lewis-hamilton"];
  const cV=chart("cVgl","bar",{scales:{y:{title:{display:true,text:"Punkte je Saison"}}}});
- const zeigeVgl=()=>{$("vA").value=FA[vA][1];$("vB").value=FA[vB][1];const all=fsZ(),A=agg(all.filter(r=>r[0]==vA)),B=agg(all.filter(r=>r[0]==vB));
+ const cbA=combo($("vA"),()=>vA,i=>{vA=i;zeigeVgl()}),cbB=combo($("vB"),()=>vB,i=>{vB=i;zeigeVgl()});
+ const zeigeVgl=()=>{const imZ=fahrerImZ().map(o=>o.i);if(imZ.length){if(!imZ.includes(vA))vA=imZ.find(i=>i!=vB)??imZ[0];if(!imZ.includes(vB))vB=imZ.find(i=>i!=vA)??imZ[0]}cbA.sync();cbB.sync();const all=fsZ(),A=agg(all.filter(r=>r[0]==vA)),B=agg(all.filter(r=>r[0]==vB));
   const zeilen=[["WM-Titel",titelF(vA),titelF(vB),1],["Rennen",A.starts,B.starts,0],["Siege",A.siege,B.siege,1],["Siegquote",A.starts?A.siege/A.starts:null,B.starts?B.siege/B.starts:null,1,pct],["Podien",A.podien,B.podien,1],["Pole-Positions",A.poles,B.poles,1],["Punkte pro Rennen",A.starts?A.punkte/A.starts:null,B.starts?B.punkte/B.starts:null,1,v=>n(v,2)],["Ø Startplatz",A.grid,B.grid,-1,v=>n(v,1)],["Ø Ergebnis",A.ziel,B.ziel,-1,v=>n(v,1)],["Ø gewonnene Plätze",A.gew,B.gew,1,v=>n(v,2)],["Ausfallquote",A.starts?A.aus/A.starts:null,B.starts?B.aus/B.starts:null,-1,pct]];
   const fmt=(v,f)=>f?f(v):n(v),b=(x,y,d)=>d&&x!=null&&y!=null&&(d>0?x>y:x<y)?"font-weight:700":"";
   $("tVgl").innerHTML=`<tr><th></th><th><span class="dot" style="background:${C[0]}"></span>${FA[vA][1]}</th><th><span class="dot" style="background:${C[1]}"></span>${FA[vB][1]}</th></tr>`+zeilen.map(([l,x,y,d,f])=>`<tr><td>${l}</td><td style="${b(x,y,d)}">${fmt(x,f)}</td><td style="${b(y,x,d)}">${fmt(y,f)}</td></tr>`).join("");
@@ -254,7 +285,7 @@ document.fonts.ready.then(()=>fetch("data.json")).then(r=>r.json()).then(D=>{
   $("duell").innerHTML=du.length?"<h3>Teamduell</h3><table class=\"l\"><tr><th>Saison</th><th>Team</th><th>Qualifying</th><th>Rennen</th></tr>"+du.map(d=>{const s=d[2]==vA;const q=s?[d[4],d[5]]:[d[5],d[4]],r=s?[d[6],d[7]]:[d[7],d[6]];return`<tr><td>${d[0]}</td><td>${TE[d[1]][1]}</td><td>${q[0]} : ${q[1]}</td><td>${r[0]} : ${r[1]}</td></tr>`}).join("")+"</table>":"";
   const J=[...new Set(all.filter(r=>r[0]==vA||r[0]==vB).map(r=>r[1]))].sort(),p=(i,j)=>all.filter(r=>r[0]==i&&r[1]==j).reduce((s,r)=>s+r[8],0);
   cV.data.labels=J;cV.data.datasets=[{label:FA[vA][1],data:J.map(j=>p(vA,j)),backgroundColor:C[0]},{label:FA[vB][1],data:J.map(j=>p(vB,j)),backgroundColor:C[1]}];cV.update()};
- $("vA").onchange=()=>{const i=fIdx[$("vA").value];if(i!=null){vA=i;zeigeVgl()}};$("vB").onchange=()=>{const i=fIdx[$("vB").value];if(i!=null){vB=i;zeigeVgl()}};
+
 
  // Analysen
  $("aAera").innerHTML=D.aeren.map((a,i)=>`<option value="${a[0]}">${a[0]}</option>`).join("");$("aAera").value=D.aeren.at(-2)[0];
