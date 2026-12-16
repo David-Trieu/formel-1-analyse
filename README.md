@@ -15,7 +15,8 @@ Das Projekt ist im Wintersemester 2024/25 im Fach Business Intelligence an der O
 | | Studienprojekt | Diese Version |
 |---|---|---|
 | Werkzeug | Qlik Sense | Python, DuckDB, SQL, Chart.js |
-| Daten | einmaliger Import (bis 2024) | automatisches Update über GitHub Actions, inkl. Saison 2026 |
+| Daten | Kaggle-Datensatz (14 CSV-Dateien, bis 2024) | F1DB, automatisches Update über GitHub Actions, inkl. Saison 2026 |
+| Modell | Stern-/Schneeflockenschema im Qlik-Ladeskript | Sternschema in DuckDB, Auswertung per SQL |
 | Filter | Jahr und Regel-Epoche | Regel-Epoche und frei wählbarer Zeitraum für alle Ansichten |
 | Fahrervergleich | Kennzahlen nebeneinander | zusätzlich Teamduelle in Qualifying und Rennen |
 | Analyse | deskriptiv | zusätzlich Siegchance je Startplatz, Einfluss des Startplatzes je Strecke, Dominanz des besten Teams |
