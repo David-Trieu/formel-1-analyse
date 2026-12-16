@@ -5,94 +5,128 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Formel 1 von 1950 bis heute – Dashboard | David Trieu</title>
 <meta name="description" content="Fahrer, Konstrukteure, Strecken und Weltmeisterschaften der Formel 1 seit 1950. Interaktives Dashboard mit Python-Datenpipeline und DuckDB-Sternschema.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;650&display=swap" rel="stylesheet">
 <script src="chart.umd.min.js"></script>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--muted:#5b6675;--line:#e3e7ec;--accent:#257de0;--red:#e10600}
-*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:#15151e;color:#fff;padding:32px 20px 30px;border-top:4px solid var(--red)}header .in,main,nav .in{max-width:1100px;margin:0 auto}
-h1{margin:0 0 6px;font-size:28px}header p{margin:0;color:#c3c6cf;max-width:780px}header a{color:#ff8a80}
-nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
-nav .in{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 20px}
-nav a{color:var(--ink);text-decoration:none;font-size:14px;padding:3px 8px;border-radius:6px}nav a:hover{background:var(--bg)}
-nav .flt{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:14px}
-main{padding:20px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 14px}
-.top{margin-top:0}
+:root{--bg:#fff;--alt:#f5f6f7;--ink:#12151b;--mute:#5d636e;--line:#e4e6ea;--soft:#eef0f2;--red:#d1141f;--blue:#2f5d8a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.6 Inter,system-ui,sans-serif;font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.02em}
+a{color:inherit;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px}
+a:hover{color:var(--red);text-decoration-color:var(--red)}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.w{max-width:1180px;margin:0 auto;padding:0 24px}
+.bar{border-bottom:1px solid var(--line)}
+.bar .w{display:flex;align-items:center;gap:20px;height:56px;font-size:14.5px}
+.bar .home{font-family:"Inter Tight";font-weight:600;font-size:16px;text-decoration:none;margin-right:auto}
+.bar a{text-decoration:none;color:var(--mute)}.bar a.home{color:var(--ink)}.bar a:hover{color:var(--red)}
+.hero{padding:72px 0 8px}
+.hero .what{color:var(--red);font-weight:600;font-size:15px;margin:0 0 14px}
+.hero h1{font-size:clamp(36px,5.6vw,68px);line-height:1.02;font-weight:650;letter-spacing:-.028em;max-width:16ch}
+.hero .lead{font-size:clamp(17px,1.6vw,19px);color:var(--mute);max-width:40em;margin:24px 0 0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:1px solid var(--ink);margin:56px 0 0}
+.figs .kpi{padding:16px 20px 18px 0;border-right:1px solid var(--line);margin-right:20px}
+.figs .kpi:last-child{border-right:0}
+.kpi b{display:block;font-family:"Inter Tight";font-weight:600;font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.figs .kpi b{color:var(--red)}
+.kpi span{display:block;color:var(--mute);font-size:13.5px;margin-top:4px}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 28px;margin:0 0 24px}
+.cells .kpi{border-top:1px solid var(--line);padding:12px 0 14px}
+.cells .kpi b{font-size:22px}
+section.blk{padding:64px 0;border-top:1px solid var(--line);scroll-margin-top:56px}
+section.blk:first-of-type{border-top:0}
+.hd{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:12px 40px;margin-bottom:28px;align-items:baseline}
+.hd h2{font-size:clamp(24px,2.6vw,32px);font-weight:600;line-height:1.15}
+.hd p{margin:0;color:var(--mute);max-width:62ch}
+h3{font-size:17px;font-weight:600;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:14.5px;max-width:70ch}
+.ctl{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin-bottom:20px;font-size:14.5px;color:var(--mute)}
+select,input{font:inherit;font-size:14.5px;color:var(--ink);background:var(--bg);border:1px solid #cfd3d9;border-radius:6px;height:38px;padding:0 12px}
+select{appearance:none;padding-right:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235d636e' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center}
+select:hover,input:hover{border-color:var(--ink)}
+.seg{display:inline-flex;background:var(--soft);border-radius:8px;padding:3px}
+.seg button{font:inherit;font-size:14px;font-weight:500;border:0;background:none;color:var(--mute);height:32px;padding:0 14px;border-radius:6px;cursor:pointer}
+.seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(18,21,27,.12),0 0 0 1px rgba(18,21,27,.06)}
+.box{position:relative;height:380px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:48px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--mute);font-size:13.5px;border-bottom-color:var(--ink)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+.note{border-left:2px solid var(--red);padding:2px 0 2px 16px;margin-top:22px;max-width:75ch}
+.scroll{max-height:360px;overflow:auto}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+code{font-size:.92em;background:var(--soft);padding:1px 5px;border-radius:4px}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer .w{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between;padding-top:28px;padding-bottom:40px}
+@media(max-width:820px){.hd,.grid2{grid-template-columns:1fr}.hero{padding-top:44px}section.blk{padding:48px 0}.box{height:320px}.bar .hide{display:none}.figs{grid-template-columns:1fr 1fr}.figs .kpi{border-right:0;margin-right:0;border-bottom:1px solid var(--line)}nav.sec .flt{margin-left:0;flex-wrap:wrap}nav.sec select{min-width:86px}#fAera{max-width:none;width:100%}nav.sec{position:static}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.sub2{color:var(--mute);margin:-14px 0 20px;font-size:14.5px}
+nav.sec{position:sticky;top:0;z-index:5;background:color-mix(in srgb,#fff 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav.sec .w{display:flex;gap:4px 18px;flex-wrap:wrap;align-items:center;min-height:56px;padding-top:8px;padding-bottom:8px}
+nav.sec a{text-decoration:none;color:var(--mute);font-size:14.5px;font-weight:500}nav.sec a:hover{color:var(--red)}
+nav.sec .flt{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+nav.sec select{height:34px;font-size:14px}#fAera{max-width:230px}
 table.l td,table.l th{text-align:left}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
-.kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.kpi span{color:var(--muted);font-size:13px}
-section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:18px;scroll-margin-top:60px}
-section .kpi{background:var(--bg);border:0}
-h2{margin:0 0 4px;font-size:19px}h3{font-size:15px;margin:16px 0 6px}.sub{color:var(--muted);margin:0 0 12px;font-size:14px}
-.ctl{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
-select,button,input{font:inherit;padding:5px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)}
-button{cursor:pointer}button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.box{position:relative;height:320px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:820px){.grid2{grid-template-columns:1fr}}
-table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:right}
-th{color:var(--muted);font-weight:600}th:first-child,td:first-child{text-align:left}td{font-variant-numeric:tabular-nums}
-.scroll{max-height:330px;overflow:auto}
-.note{background:#eef4fc;border-left:3px solid var(--accent);padding:9px 12px;border-radius:6px;font-size:14px;margin-top:12px}
-.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-footer{color:var(--muted);font-size:13px;text-align:center;padding:10px 20px 30px}
+td a{text-decoration:none;font-weight:500}td a:hover{text-decoration:underline}
+.box.h280{height:300px}
 </style>
 </head>
 <body>
-<header><div class="in">
+<div class="bar"><div class="w"><a class="home" href="https://david-trieu.github.io">David Trieu</a><a href="https://github.com/David-Trieu/formel-1-analyse">Code auf GitHub</a></div></div>
+<header class="hero"><div class="w">
+<p class="what">Datenprojekt mit Python, DuckDB und Chart.js</p>
 <h1>Formel 1 von 1950 bis heute</h1>
-<p>Fahrer, Konstrukteure, Strecken und Weltmeisterschaften aus über 1.100 Grands Prix. Eine Python-Datenpipeline lädt die offene Datenbank F1DB, baut daraus ein Sternschema in DuckDB und aktualisiert dieses Dashboard nach jedem Rennwochenende. Ursprünglich ein Business-Intelligence-Projekt in Qlik Sense (Note 1,0) von David Trieu und Fu-Khai Trieu. <a href="https://github.com/David-Trieu/formel-1-analyse">Code auf GitHub</a></p>
+<p class="lead">Fahrer, Konstrukteure, Strecken und Weltmeisterschaften aus über 1.100 Grands Prix. Eine Python-Pipeline lädt die offene Datenbank F1DB, baut daraus ein Sternschema in DuckDB und aktualisiert dieses Dashboard nach jedem Rennwochenende. Entstanden aus einem Business-Intelligence-Projekt in Qlik Sense (Note 1,0) von David Trieu und Fu-Khai Trieu.</p>
+<div class="figs" id="kpis"></div>
 </div></header>
-<nav id="nav"><div class="in">
-<a href="#fahrer">Fahrer</a><a href="#teams">Konstrukteure</a><a href="#strecken">Strecken</a><a href="#wm">Weltmeisterschaften</a><a href="#vergleich">Fahrervergleich</a><a href="#analysen">Analysen</a>
-<span class="flt">Zeitraum <select id="fAera"></select> <select id="fVon"></select>–<select id="fBis"></select></span>
+<nav class="sec" id="nav"><div class="w">
+<a href="#fahrer">Fahrer</a><a href="#teams">Konstrukteure</a><a href="#strecken">Strecken</a><a href="#wm">Weltmeisterschaften</a><a href="#vergleich">Vergleich</a><a href="#analysen">Analysen</a>
+<span class="flt">Zeitraum <select id="fAera" aria-label="Epoche"></select><select id="fVon" aria-label="von"></select>–<select id="fBis" aria-label="bis"></select></span>
 </div></nav>
-<main>
-<div class="kpis top" id="kpis"></div>
+<main class="w">
 
-<section id="fahrer">
-<h2>Fahrer</h2>
-<p class="sub">Karrierewerte im gewählten Zeitraum. Ø Startplatz und Ø Ergebnis zählen nur gewertete Rennen, die Boxengassenzeit gibt es ab 1994 (Stopps unter 60 Sekunden).</p>
-<div class="ctl"><input id="fSuche" list="lFahrer" placeholder="Fahrer suchen …" style="min-width:240px"><datalist id="lFahrer"></datalist></div>
-<div class="kpis" id="kFahrer"></div>
-<p class="sub" id="fTeams"></p>
+<section class="blk" id="fahrer">
+<div class="hd"><h2>Fahrer</h2><p>Karrierewerte im gewählten Zeitraum. Ø Startplatz und Ø Ergebnis zählen nur gewertete Rennen, die Boxengassenzeit gibt es ab 1994 (Stopps unter 60 Sekunden).</p></div>
+<div class="ctl"><input id="fSuche" list="lFahrer" placeholder="Fahrer suchen" aria-label="Fahrer suchen" style="min-width:260px"><datalist id="lFahrer"></datalist></div>
+<div class="cells" id="kFahrer"></div>
+<p class="sub2" id="fTeams"></p>
 <div class="box"><canvas id="cFahrer"></canvas></div>
 </section>
 
-<section id="teams">
-<h2>Konstrukteure</h2>
-<p class="sub">Ein Team bleibt hier unter seinem Namen, Umbenennungen (etwa Sauber, Alfa Romeo, Audi) zählen getrennt. Tabelle: die erfolgreichsten Teams im Zeitraum.</p>
+<section class="blk" id="teams">
+<div class="hd"><h2>Konstrukteure</h2><p>Ein Team bleibt hier unter seinem Namen, Umbenennungen (etwa Sauber, Alfa Romeo, Audi) zählen getrennt. Tabelle: die erfolgreichsten Teams im Zeitraum.</p></div>
 <div class="ctl"><select id="tSel"></select></div>
-<div class="kpis" id="kTeam"></div>
+<div class="cells" id="kTeam"></div>
 <div class="grid2">
-<div><h3>Siege und Podien je Saison</h3><div class="box" style="height:280px"><canvas id="cTeam"></canvas></div></div>
+<div><h3>Siege und Podien je Saison</h3><div class="box h280"><canvas id="cTeam"></canvas></div></div>
 <div><h3>Rangliste im Zeitraum</h3><div class="scroll"><table id="tTeams"></table></div></div>
 </div>
 </section>
 
-<section id="strecken">
-<h2>Strecken</h2>
-<p class="sub">Rundenzeiten sind nur innerhalb derselben Streckenvariante vergleichbar. Sprünge im Verlauf kommen oft von Umbauten.</p>
+<section class="blk" id="strecken">
+<div class="hd"><h2>Strecken</h2><p>Rundenzeiten sind nur innerhalb derselben Streckenvariante vergleichbar. Sprünge im Verlauf kommen oft von Umbauten.</p></div>
 <div class="ctl"><select id="sSel"></select></div>
-<div class="kpis" id="kStrecke"></div>
+<div class="cells" id="kStrecke"></div>
 <div class="grid2">
 <div><h3>Pole-Zeit und schnellste Rennrunde</h3><div class="box" style="height:280px"><canvas id="cStrecke"></canvas></div></div>
 <div><h3>Sieger</h3><div class="scroll"><table id="tStrecke" class="l"></table></div></div>
 </div>
 </section>
 
-<section id="wm">
-<h2>Weltmeisterschaften</h2>
-<p class="sub">Punkteverlauf der besten acht einer Saison. Die Konstrukteurs-WM gibt es seit 1958.</p>
-<div class="ctl"><select id="wSaison"></select><button id="wF" class="on">Fahrer</button><button id="wT">Konstrukteure</button></div>
+<section class="blk" id="wm">
+<div class="hd"><h2>Weltmeisterschaften</h2><p>Punkteverlauf der besten acht einer Saison. Die Konstrukteurs-WM gibt es seit 1958.</p></div>
+<div class="ctl"><select id="wSaison"></select><div class="seg"><button id="wF" class="on">Fahrer</button><button id="wT">Konstrukteure</button></div></div>
 <div class="box" style="height:360px"><canvas id="cWM"></canvas></div>
 <p class="sub" id="wInfo" style="margin-top:10px"></p>
 <h3>Weltmeister im Zeitraum</h3>
 <div class="scroll" style="max-height:280px"><table id="tWM" class="l"></table></div>
 </section>
 
-<section id="vergleich">
-<h2>Fahrervergleich</h2>
-<p class="sub">Zwei Fahrer im gewählten Zeitraum. Waren sie Teamkollegen, zeigt das Teamduell, wer im Qualifying und im Rennen vorne lag.</p>
+<section class="blk" id="vergleich">
+<div class="hd"><h2>Fahrervergleich</h2><p>Zwei Fahrer im gewählten Zeitraum. Waren sie Teamkollegen, zeigt das Teamduell, wer im Qualifying und im Rennen vorne lag.</p></div>
 <div class="ctl"><input id="vA" list="lFahrer" style="min-width:200px"> gegen <input id="vB" list="lFahrer" style="min-width:200px"></div>
 <div class="grid2">
 <div><table id="tVgl"></table><div id="duell"></div></div>
@@ -100,9 +134,8 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px 20px 30p
 </div>
 </section>
 
-<section id="analysen">
-<h2>Analysen</h2>
-<p class="sub">Über das Studienprojekt hinaus: drei Fragen, die sich erst mit der ganzen Historie beantworten lassen.</p>
+<section class="blk" id="analysen">
+<div class="hd"><h2>Analysen</h2><p>Über das Studienprojekt hinaus: drei Fragen, die sich erst mit der ganzen Historie beantworten lassen.</p></div>
 <h3>Wie viel ist ein Startplatz wert?</h3>
 <p class="sub">Anteil der Rennen, die vom jeweiligen Startplatz aus gewonnen wurden, je Regel-Epoche.</p>
 <div class="ctl"><select id="aAera"></select></div>
@@ -110,7 +143,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px 20px 30p
 <div class="note" id="nStart"></div>
 <div class="grid2" style="margin-top:8px">
 <div><h3>Wo entscheidet der Startplatz das Rennen?</h3>
-<p class="sub">Rangkorrelation (Spearman) zwischen Startaufstellung und Zieleinlauf seit 2010, Strecken mit mindestens fünf Rennen. 1 hieße: Das Rennen endet exakt in Startreihenfolge. Blau die zehn Strecken mit dem höchsten Wert, orange die zehn mit dem niedrigsten. Ein niedriger Wert kann auch von Chaos kommen (Safety-Car, Regen), nicht nur von leichtem Überholen.</p>
+<p class="sub">Rangkorrelation (Spearman) zwischen Startaufstellung und Zieleinlauf seit 2010, Strecken mit mindestens fünf Rennen. 1 hieße: Das Rennen endet exakt in Startreihenfolge. Dunkel die zehn Strecken mit dem höchsten Wert, rot die zehn mit dem niedrigsten. Ein niedriger Wert kann auch von Chaos kommen (Safety-Car, Regen), nicht nur von leichtem Überholen.</p>
 <div class="box" style="height:430px"><canvas id="cUeber"></canvas></div></div>
 <div><h3>Wie dominant war das beste Team?</h3>
 <p class="sub">Anteil der Saisonsiege, die das siegreichste Team geholt hat (im gewählten Zeitraum).</p>
@@ -118,30 +151,32 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px 20px 30p
 </div>
 </section>
 
-<section>
-<h2>Methodik</h2>
-<p class="sub" style="margin:0">Daten: <a href="https://github.com/f1db/f1db">F1DB</a> (CC BY 4.0), eine offene Formel-1-Datenbank, die nach jedem Rennen neu veröffentlicht wird. Eine GitHub Action lädt sie wöchentlich, <code>build.py</code> legt ein Sternschema in DuckDB an (Fakten: Ergebnisse, Qualifying, Boxenstopps, WM-Stände; Dimensionen: Fahrer, Team, Strecke, Rennen, Saison), <code>analyze.py</code> wertet es per SQL aus. Das Dashboard ist reines HTML mit Chart.js und rechnet alle Filter im Browser.</p>
+<section class="blk">
+<div class="hd"><h2>Methodik</h2><p>Daten: <a href="https://github.com/f1db/f1db">F1DB</a> (CC BY 4.0), eine offene Formel-1-Datenbank, die nach jedem Rennen neu veröffentlicht wird. Eine GitHub Action lädt sie wöchentlich, <code>build.py</code> legt ein Sternschema in DuckDB an (Fakten: Ergebnisse, Qualifying, Boxenstopps, WM-Stände; Dimensionen: Fahrer, Team, Strecke, Rennen, Saison), <code>analyze.py</code> wertet es per SQL aus. Das Dashboard ist reines HTML mit Chart.js und rechnet alle Filter im Browser.</p></div>
 </section>
 </main>
-<footer id="foot"></footer>
+<footer><div class="w"><span id="foot"></span><a href="https://david-trieu.github.io">Weitere Projekte von David Trieu</a></div></footer>
 <script>
-const C=["#257de0","#f47230","#00b894","#f2a600","#ee7fac","#008a17","#6a4ce2","#ec4647"];
+const C=["#12151b","#d1141f","#2f5d8a","#c9a227","#8a919c","#6b4fa0","#3a8a5c","#e58a6b"],GREY="#c3c7ce";
 const $=id=>document.getElementById(id);
 const n=(v,d=0)=>v==null||isNaN(v)?"–":v.toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
 const pct=v=>v==null?"–":n(v*100,0)+" %";
 const zeit=ms=>{if(!ms)return"–";const s=ms/1000,m=Math.floor(s/60);return(m?m+":":"")+(s-m*60).toFixed(3).padStart(m?6:5,"0")};
 const kpis=(el,list)=>$(el).innerHTML=list.map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("");
-Chart.defaults.font.family='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';Chart.defaults.color="#5b6675";Chart.defaults.borderColor="#eceff3";
-Chart.defaults.plugins.tooltip.backgroundColor="#1c2430";Chart.defaults.elements.bar.borderRadius=4;Chart.defaults.elements.line.borderWidth=2;
-Chart.defaults.plugins.legend.labels.boxWidth=12;Chart.defaults.maintainAspectRatio=false;
+Chart.defaults.locale="de-DE";Chart.defaults.font.family='Inter,system-ui,sans-serif';Chart.defaults.font.size=12.5;Chart.defaults.color="#5d636e";Chart.defaults.borderColor="#eceef1";
+Chart.defaults.maintainAspectRatio=false;Chart.defaults.animation.duration=350;
+Chart.defaults.plugins.legend.align="start";Chart.defaults.plugins.legend.labels.boxWidth=10;Chart.defaults.plugins.legend.labels.boxHeight=10;Chart.defaults.plugins.legend.labels.padding=16;Chart.defaults.plugins.legend.labels.color="#12151b";
+Object.assign(Chart.defaults.plugins.tooltip,{backgroundColor:"#12151b",padding:10,cornerRadius:6,boxPadding:4,titleFont:{weight:"600"}});
+Chart.defaults.elements.bar.borderRadius=2;Chart.defaults.elements.line.borderWidth=1.75;Chart.defaults.elements.point.radius=0;
+Chart.defaults.set("scales.category",{grid:{display:false},border:{color:"#12151b"}});Chart.defaults.set("scales.linear",{border:{display:false}});
 const chart=(id,type,opt={})=>new Chart($(id),{type,data:{labels:[],datasets:[]},options:{interaction:{mode:"index",intersect:false},...opt}});
 
-fetch("data.json").then(r=>r.json()).then(D=>{
+document.fonts.ready.then(()=>fetch("data.json")).then(r=>r.json()).then(D=>{
  const FA=D.fahrer,TE=D.teams,ST=D.strecken,jahre=[...new Set(D.rennen.map(r=>r[1]))];
  const fIdx=Object.fromEntries(FA.map((f,i)=>[f[1],i])),fId=Object.fromEntries(FA.map((f,i)=>[f[0],i]));
  let von=jahre[0],bis=jahre.at(-1);const inZ=j=>j>=von&&j<=bis;
- kpis("kpis",[[jahre.length,"Saisons"],[n(D.rennen.length),"Grands Prix"],[n(FA.length),"Fahrer"],[TE.length,"Teams"],[ST.length,"Strecken"],[`${D.stand.rennen} ${D.stand.jahr}`,"letztes Rennen"]]);
- $("foot").textContent=`Datenstand ${new Date(D.stand.datum).toLocaleDateString("de-DE")} (F1DB ${D.stand.f1db}) · wird automatisch aktualisiert`;
+ kpis("kpis",[[jahre.length,"Saisons"],[n(D.rennen.length),"Grands Prix"],[n(FA.length),"Fahrer"],[TE.length,"Teams"],[ST.length,"Strecken"],[D.stand.rennen,`letztes Rennen ${D.stand.jahr}`]]);
+ $("foot").textContent=`Datenstand ${new Date(D.stand.datum).toLocaleDateString("de-DE")} (F1DB ${D.stand.f1db}), wird automatisch aktualisiert`;
 
  // Summen über Fahrer-Saison-Team-Zeilen
  const agg=rows=>{const s=Array(19).fill(0);rows.forEach(r=>{for(let k=3;k<19;k++)s[k]+=r[k]});
@@ -161,9 +196,9 @@ fetch("data.json").then(r=>r.json()).then(D=>{
  let fahrer=fId["lewis-hamilton"];
  const zeigeFahrer=()=>{const rows=fsZ().filter(r=>r[0]==fahrer),a=agg(rows);$("fSuche").value=FA[fahrer][1];
   kpis("kFahrer",[[titelF(fahrer),"WM-Titel"],[a.starts,"Rennen"],[a.siege,"Siege"],[a.podien,"Podien"],[a.poles,"Pole-Positions"],[n(a.starts?a.punkte/a.starts:null,2),"Punkte pro Rennen"],[n(a.grid,1),"Ø Startplatz"],[n(a.ziel,1),"Ø Ergebnis"],[a.sr,"schnellste Runden"],[n(a.gew,2),"Ø gewonnene Plätze"],[a.aus,"Ausfälle"],[a.pit?n(a.pit/1000,1)+" s":"–","Ø Boxengasse"]]);
-  const teams=[...new Set(rows.map(r=>TE[r[2]][1]))];$("fTeams").textContent=rows.length?`${FA[fahrer][2]||""} · gefahren für ${teams.join(", ")}`:"Im gewählten Zeitraum keine Rennen.";
+  const teams=[...new Set(rows.map(r=>TE[r[2]][1]))];$("fTeams").textContent=rows.length?`${FA[fahrer][2]||""}, gefahren für ${teams.join(", ")}. Rote Balken markieren Weltmeister-Saisons.`:"Im gewählten Zeitraum keine Rennen.";
   const proJ={};rows.forEach(r=>{const o=proJ[r[1]]??={y:0,t:[]};o.y+=r[8];o.t.push(TE[r[2]][1])});
-  cF.data.datasets=[{data:Object.entries(proJ).map(([j,o])=>{const w=D.wmF.find(w=>w[0]==j&&w[1]==fahrer);return{x:j,y:o.y,info:`${[...new Set(o.t)].join(", ")}${w?" · WM-Platz "+w[2]:""}`}}),backgroundColor:C[0]}];cF.update()};
+  cF.data.datasets=[{data:Object.entries(proJ).map(([j,o])=>{const w=D.wmF.find(w=>w[0]==j&&w[1]==fahrer);return{x:j,y:o.y,wm:w?w[2]:null,info:`${[...new Set(o.t)].join(", ")}${w?" · WM-Platz "+w[2]:""}`}}),backgroundColor:c=>c.raw&&c.raw.wm==1?C[1]:C[0]}];cF.update()};
  $("fSuche").onchange=()=>{const i=fIdx[$("fSuche").value];if(i!=null){fahrer=i;zeigeFahrer()}};
 
  // Konstrukteure
@@ -173,7 +208,7 @@ fetch("data.json").then(r=>r.json()).then(D=>{
  const zeigeTeams=()=>{$("tSel").value=team;const all=fsZ(),rows=all.filter(r=>r[2]==team),a=agg(rows);
   kpis("kTeam",[[titelT(team),"Konstrukteurs-Titel"],[new Set(rows.map(r=>r[1])).size,"Saisons"],[a.siege,"Siege"],[a.podien,"Podien"],[a.poles,"Pole-Positions"],[n(a.punkte),"Punkte"],[new Set(rows.map(r=>r[0])).size,"Fahrer"],[a.pit?n(a.pit/1000,1)+" s":"–","Ø Boxengasse"]]);
   const J=[...new Set(rows.map(r=>r[1]))],by=k=>J.map(j=>rows.filter(r=>r[1]==j).reduce((s,r)=>s+r[k],0));
-  cT.data.labels=J;cT.data.datasets=[{label:"Siege",data:by(4),backgroundColor:C[0]},{label:"Podien",data:by(5),backgroundColor:C[1]}];cT.update();
+  cT.data.labels=J;cT.data.datasets=[{label:"Siege",data:by(4),backgroundColor:C[0]},{label:"Podien",data:by(5),backgroundColor:GREY}];cT.update();
   const g={};all.forEach(r=>{const o=g[r[2]]??=[];o.push(r)});
   const rang=Object.entries(g).map(([t,rs])=>[+t,agg(rs)]).sort((x,y)=>y[1].siege-x[1].siege||y[1].podien-x[1].podien).slice(0,15);
   $("tTeams").innerHTML="<tr><th>Team</th><th>Titel</th><th>Siege</th><th>Podien</th><th>Poles</th></tr>"+rang.map(([t,a])=>`<tr><td><a href="#teams" data-t="${t}">${TE[t][1]}</a></td><td>${titelT(t)}</td><td>${a.siege}</td><td>${a.podien}</td><td>${a.poles}</td></tr>`).join("");
@@ -190,7 +225,7 @@ fetch("data.json").then(r=>r.json()).then(D=>{
   const mitPole=R.filter(r=>r[7]!=null),pit=R.filter(r=>r[11]);
   const tFl=R.filter(r=>r[10]).sort((a,b)=>a[10]-b[10])[0];
   kpis("kStrecke",[[R.length,"Rennen im Zeitraum"],[s[5]?n(s[5],3)+" km":"–","Länge"],[s[6]??"–","Kurven"],[s[4]=="STREET"?"Stadtkurs":s[4]=="ROAD"?"Straßenkurs":"Rennstrecke","Typ"],[best?`${FA[best[0]][1]} (${best[1]})`:"–","meiste Siege"],[pct(mitPole.length?mitPole.filter(r=>r[7]==r[5]).length/mitPole.length:null),"Siege von der Pole"],[pit.length?n(pit.reduce((a,r)=>a+r[11],0)/pit.length/1000,1)+" s":"–","Ø Boxengasse"],[tFl?`${zeit(tFl[10])} (${tFl[1]})`:"–","schnellste Rennrunde"]]);
-  cS.data.labels=R.map(r=>r[1]);cS.data.datasets=[{label:"Pole-Zeit",data:R.map(r=>r[8]||null),borderColor:C[0],backgroundColor:C[0],pointRadius:3,spanGaps:false},{label:"Schnellste Rennrunde",data:R.map(r=>r[10]||null),borderColor:C[1],backgroundColor:C[1],pointRadius:3}];cS.update();
+  cS.data.labels=R.map(r=>r[1]);cS.data.datasets=[{label:"Pole-Zeit",data:R.map(r=>r[8]||null),borderColor:C[0],backgroundColor:C[0],pointRadius:2,spanGaps:false},{label:"Schnellste Rennrunde",data:R.map(r=>r[10]||null),borderColor:C[1],backgroundColor:C[1],pointRadius:2}];cS.update();
   $("tStrecke").innerHTML="<tr><th>Jahr</th><th>Sieger</th><th>Team</th><th>Pole</th></tr>"+[...R].reverse().map(r=>`<tr><td>${r[1]}</td><td>${FA[r[5]][1]}</td><td>${TE[r[6]][1]}</td><td>${r[7]!=null?FA[r[7]][1]:"–"}</td></tr>`).join("")};
  $("sSel").onchange=()=>{strecke=+$("sSel").value;zeigeStrecke()};
 
@@ -225,14 +260,14 @@ fetch("data.json").then(r=>r.json()).then(D=>{
  $("aAera").innerHTML=D.aeren.map((a,i)=>`<option value="${a[0]}">${a[0]}</option>`).join("");$("aAera").value=D.aeren.at(-2)[0];
  const cSt=chart("cStart","bar",{scales:{y:{ticks:{callback:v=>v+" %"}}},plugins:{tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${n(c.raw,1)} %`}}}});
  const zeigeStart=()=>{const a=$("aAera").value,R=D.startplatz.filter(s=>s[0]==a&&s[1]<=10);
-  cSt.data.labels=R.map(s=>"P"+s[1]);cSt.data.datasets=[{label:"Sieg",data:R.map(s=>s[2]*100),backgroundColor:C[0]},{label:"Podium",data:R.map(s=>s[3]*100),backgroundColor:C[1]}];cSt.update();
+  cSt.data.labels=R.map(s=>"P"+s[1]);cSt.data.datasets=[{label:"Sieg",data:R.map(s=>s[2]*100),backgroundColor:C[0]},{label:"Podium",data:R.map(s=>s[3]*100),backgroundColor:GREY}];cSt.update();
   const s1=R[0],s2=R[1];$("nStart").innerHTML=s1?`${a}: Von der Pole gewinnt man in <b>${pct(s1[2])}</b> der Rennen, von Platz 2 in ${pct(s2[2])}. Ab Platz 5 liegt die Siegchance bei ${pct(R.slice(4).reduce((x,s)=>x+s[2],0)/Math.max(1,R.slice(4).length))} je Startplatz.`:""};
  $("aAera").onchange=zeigeStart;zeigeStart();
  const U=D.ueberholen,Usel=[...U.slice(0,10),...U.slice(-10)];
  new Chart($("cUeber"),{type:"bar",data:{labels:Usel.map(u=>ST[u[0]][1]),datasets:[{data:Usel.map(u=>u[2]),backgroundColor:Usel.map((u,i)=>i<10?C[0]:C[1])}]},options:{indexAxis:"y",plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{const u=Usel[c.dataIndex];return[`Korrelation ${n(u[2],2)}`,`${u[1]} Rennen seit 2010`,`Siege von der Pole: ${pct(u[3])}`]}}}},scales:{x:{min:0,max:1}}}});
  const cD=chart("cDom","line",{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${n(c.raw,0)} % der Siege`,afterLabel:c=>c.chart.data.info[c.dataIndex]}}},scales:{y:{min:0,max:100,ticks:{callback:v=>v+" %"}}}});
  const zeigeDom=()=>{const J=jahre.filter(inZ),pts=[],info=[];J.forEach(j=>{const s={};let t=0;D.fs.filter(r=>r[1]==j).forEach(r=>{s[r[2]]=(s[r[2]]||0)+r[4];t+=r[4]});const b=Object.entries(s).sort((a,b)=>b[1]-a[1])[0];pts.push(t?b[1]/t*100:null);info.push(b?`${TE[b[0]][1]}: ${b[1]} von ${t}`:"")});
-  cD.data.labels=J;cD.data.info=info;cD.data.datasets=[{data:pts,borderColor:C[0],backgroundColor:C[0],pointRadius:2,pointHoverRadius:5}];cD.update()};
+  cD.data.labels=J;cD.data.info=info;cD.data.datasets=[{data:pts,borderColor:C[1],backgroundColor:C[1],pointRadius:0,pointHoverRadius:5,fill:false}];cD.update()};
 
  const alle=()=>{zeigeFahrer();zeigeTeams();zeigeStrecke();zeigeWM();zeigeVgl();zeigeDom()};
  alle();ladeWM();
