@@ -7,30 +7,30 @@
 <title>Formel 1 von 1950 bis heute – Dashboard | David Trieu</title>
 <meta name="description" content="Fahrer, Konstrukteure, Strecken und Weltmeisterschaften der Formel 1 seit 1950. Interaktives Dashboard mit Python-Datenpipeline und DuckDB-Sternschema.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;650&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
 <script src="chart.umd.min.js"></script>
 <style>
-:root{--bg:#fff;--alt:#f5f6f7;--ink:#12151b;--mute:#5d636e;--line:#e4e6ea;--soft:#eef0f2;--red:#d1141f;--blue:#2f5d8a}
+:root{--bg:#f3f4f2;--alt:#dfe1df;--ink:#1d2125;--mute:#545b62;--line:#d3d6d4;--soft:#e4e6e3;--red:#d4111c;--blue:#2f5d8a}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:64px}
-body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.6 Inter,system-ui,sans-serif;font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
-h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.02em}
-a{color:inherit;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;font-variation-settings:"wdth" 96;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;letter-spacing:-.02em;font-variation-settings:"wdth" 112}
+a{color:inherit;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:4px}
 a:hover{color:var(--red);text-decoration-color:var(--red)}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
 .w{max-width:1180px;margin:0 auto;padding:0 24px}
-.bar{border-bottom:1px solid var(--line)}
+.bar{background:var(--alt);border-bottom:1px solid #c9cdcc}
 .bar .w{display:flex;align-items:center;gap:20px;height:56px;font-size:14.5px}
-.bar .home{font-family:"Inter Tight";font-weight:600;font-size:16px;text-decoration:none;margin-right:auto}
+.bar .home{font-weight:700;font-variation-settings:"wdth" 118;font-size:16px;text-decoration:none;margin-right:auto}
 .bar a{text-decoration:none;color:var(--mute)}.bar a.home{color:var(--ink)}.bar a:hover{color:var(--red)}
-.hero{padding:72px 0 8px}
-.hero .what{color:var(--red);font-weight:600;font-size:15px;margin:0 0 14px}
-.hero h1{font-size:clamp(36px,5.6vw,68px);line-height:1.02;font-weight:650;letter-spacing:-.028em;max-width:16ch}
+.hero{background:var(--alt);padding:72px 0 0;border-bottom:1px solid #c9cdcc}
+.hero .what{color:var(--mute);font-weight:500;font-size:16px;margin:0 0 14px}
+.hero h1{font-size:clamp(36px,5.6vw,72px);line-height:.98;font-weight:780;font-variation-settings:"wdth" 122;letter-spacing:-.025em;max-width:15ch}
 .hero .lead{font-size:clamp(17px,1.6vw,19px);color:var(--mute);max-width:40em;margin:24px 0 0}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:1px solid var(--ink);margin:56px 0 0}
-.figs .kpi{padding:16px 20px 18px 0;border-right:1px solid var(--line);margin-right:20px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:2px solid var(--ink);margin:56px 0 0;padding-bottom:28px}
+.figs .kpi{padding:16px 20px 18px 0;border-right:1px solid #c9cdcc;margin-right:20px}
 .figs .kpi:last-child{border-right:0}
-.kpi b{display:block;font-family:"Inter Tight";font-weight:600;font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi b{display:block;font-weight:760;font-variation-settings:"wdth" 106;font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .figs .kpi b{color:var(--red)}
 .kpi span{display:block;color:var(--mute);font-size:13.5px;margin-top:4px}
 .cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 28px;margin:0 0 24px}
@@ -39,17 +39,17 @@ a:hover{color:var(--red);text-decoration-color:var(--red)}
 section.blk{padding:64px 0;border-top:1px solid var(--line);scroll-margin-top:56px}
 section.blk:first-of-type{border-top:0}
 .hd{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:12px 40px;margin-bottom:28px;align-items:baseline}
-.hd h2{font-size:clamp(24px,2.6vw,32px);font-weight:600;line-height:1.15}
+.hd h2{font-size:clamp(26px,2.8vw,36px);font-weight:760;font-variation-settings:"wdth" 118;line-height:1.08}
 .hd p{margin:0;color:var(--mute);max-width:62ch}
-h3{font-size:17px;font-weight:600;margin:0 0 6px}
+h3{font-size:18px;font-weight:680;font-variation-settings:"wdth" 104;margin:0 0 6px}
 .sub{color:var(--mute);margin:0 0 14px;font-size:14.5px;max-width:70ch}
 .ctl{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin-bottom:20px;font-size:14.5px;color:var(--mute)}
-select,input{font:inherit;font-size:14.5px;color:var(--ink);background:var(--bg);border:1px solid #cfd3d9;border-radius:6px;height:38px;padding:0 12px}
-select{appearance:none;padding-right:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235d636e' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center}
+select,input{font:inherit;font-size:14.5px;color:var(--ink);background:var(--bg);border:1px solid #c3c7c5;border-radius:4px;height:38px;padding:0 12px}
+select{appearance:none;padding-right:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23545b62' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center}
 select:hover,input:hover{border-color:var(--ink)}
-.seg{display:inline-flex;background:var(--soft);border-radius:8px;padding:3px}
-.seg button{font:inherit;font-size:14px;font-weight:500;border:0;background:none;color:var(--mute);height:32px;padding:0 14px;border-radius:6px;cursor:pointer}
-.seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(18,21,27,.12),0 0 0 1px rgba(18,21,27,.06)}
+.seg{display:inline-flex;background:var(--soft);border-radius:6px;padding:3px}
+.seg button{font:inherit;font-size:14px;font-weight:500;border:0;background:none;color:var(--mute);height:32px;padding:0 14px;border-radius:4px;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
 .box{position:relative;height:380px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:48px}
 table{border-collapse:collapse;width:100%;font-size:14.5px}
@@ -65,7 +65,7 @@ footer .w{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between;pad
 @media(max-width:820px){.hd,.grid2{grid-template-columns:1fr}.hero{padding-top:44px}section.blk{padding:48px 0}.box{height:320px}.bar .hide{display:none}.figs{grid-template-columns:1fr 1fr}.figs .kpi{border-right:0;margin-right:0;border-bottom:1px solid var(--line)}nav.sec .flt{margin-left:0;flex-wrap:wrap}nav.sec select{min-width:86px}#fAera{max-width:none;width:100%}nav.sec{position:static}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .sub2{color:var(--mute);margin:-14px 0 20px;font-size:14.5px}
-nav.sec{position:sticky;top:0;z-index:5;background:color-mix(in srgb,#fff 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav.sec{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 nav.sec .w{display:flex;gap:4px 18px;flex-wrap:wrap;align-items:center;min-height:56px;padding-top:8px;padding-bottom:8px}
 nav.sec a{text-decoration:none;color:var(--mute);font-size:14.5px;font-weight:500}nav.sec a:hover{color:var(--red)}
 nav.sec .flt{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
@@ -73,7 +73,7 @@ nav.sec select{height:34px;font-size:14px}#fAera{max-width:230px}
 table.l td,table.l th{text-align:left}
 td a{text-decoration:none;font-weight:500}td a:hover{text-decoration:underline}
 .box.h280{height:300px}
-.cb{position:relative}.cb input{width:280px;max-width:100%;padding-right:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Ccircle cx='6' cy='6' r='4.5' fill='none' stroke='%235d636e' stroke-width='1.5'/%3E%3Cpath d='M9.5 9.5L13 13' stroke='%235d636e' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center}
+.cb{position:relative}.cb input{width:280px;max-width:100%;padding-right:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Ccircle cx='6' cy='6' r='4.5' fill='none' stroke='%23545b62' stroke-width='1.5'/%3E%3Cpath d='M9.5 9.5L13 13' stroke='%23545b62' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center}
 .cb ul{position:absolute;z-index:20;left:0;top:calc(100% + 4px);width:max(100%,300px);max-height:320px;overflow:auto;margin:0;padding:4px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(18,21,27,.12)}
 .cb li{display:flex;justify-content:space-between;gap:12px;padding:7px 10px;border-radius:5px;cursor:pointer;color:var(--ink);font-size:14.5px}
 .cb li small{color:var(--mute);font-size:13px;white-space:nowrap}
@@ -165,18 +165,18 @@ td a{text-decoration:none;font-weight:500}td a:hover{text-decoration:underline}
 </main>
 <footer><div class="w"><span id="foot"></span><a href="https://david-trieu.github.io">Weitere Projekte von David Trieu</a></div></footer>
 <script>
-const C=["#12151b","#d1141f","#2f5d8a","#c9a227","#8a919c","#6b4fa0","#3a8a5c","#e58a6b"],GREY="#c3c7ce";
+const C=["#1d2125","#d4111c","#2f5d8a","#c9a227","#8a919c","#6b4fa0","#3a8a5c","#e58a6b"],GREY="#c3c7ce";
 const $=id=>document.getElementById(id);
 const n=(v,d=0)=>v==null||isNaN(v)?"–":v.toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
 const pct=v=>v==null?"–":n(v*100,0)+" %";
 const zeit=ms=>{if(!ms)return"–";const s=ms/1000,m=Math.floor(s/60);return(m?m+":":"")+(s-m*60).toFixed(3).padStart(m?6:5,"0")};
 const kpis=(el,list)=>$(el).innerHTML=list.map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("");
-Chart.defaults.locale="de-DE";Chart.defaults.font.family='Inter,system-ui,sans-serif';Chart.defaults.font.size=12.5;Chart.defaults.color="#5d636e";Chart.defaults.borderColor="#eceef1";
+Chart.defaults.locale="de-DE";Chart.defaults.font.family='Archivo,system-ui,sans-serif';Chart.defaults.font.size=12.5;Chart.defaults.color="#545b62";Chart.defaults.borderColor="#eceef1";
 Chart.defaults.maintainAspectRatio=false;Chart.defaults.animation.duration=350;
-Chart.defaults.plugins.legend.align="start";Chart.defaults.plugins.legend.labels.boxWidth=10;Chart.defaults.plugins.legend.labels.boxHeight=10;Chart.defaults.plugins.legend.labels.padding=16;Chart.defaults.plugins.legend.labels.color="#12151b";
-Object.assign(Chart.defaults.plugins.tooltip,{backgroundColor:"#12151b",padding:10,cornerRadius:6,boxPadding:4,titleFont:{weight:"600"}});
+Chart.defaults.plugins.legend.align="start";Chart.defaults.plugins.legend.labels.boxWidth=10;Chart.defaults.plugins.legend.labels.boxHeight=10;Chart.defaults.plugins.legend.labels.padding=16;Chart.defaults.plugins.legend.labels.color="#1d2125";
+Object.assign(Chart.defaults.plugins.tooltip,{backgroundColor:"#1d2125",padding:10,cornerRadius:6,boxPadding:4,titleFont:{weight:"600"}});
 Chart.defaults.elements.bar.borderRadius=2;Chart.defaults.elements.line.borderWidth=1.75;Chart.defaults.elements.point.radius=0;
-Chart.defaults.set("scales.category",{grid:{display:false},border:{color:"#12151b"}});Chart.defaults.set("scales.linear",{border:{display:false}});
+Chart.defaults.set("scales.category",{grid:{display:false},border:{color:"#1d2125"}});Chart.defaults.set("scales.linear",{border:{display:false}});
 const chart=(id,type,opt={})=>new Chart($(id),{type,data:{labels:[],datasets:[]},options:{interaction:{mode:"index",intersect:false},...opt}});
 
 document.fonts.ready.then(()=>fetch("data.json")).then(r=>r.json()).then(D=>{
